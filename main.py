@@ -4,7 +4,7 @@
 from dotenv import load_dotenv
 from anthropic import Anthropic
 from fastapi import FastAPI
-from fastapi.responses import HTMLResponse
+from fastapi.responses import HTMLResponse, FileResponse
 from pydantic import BaseModel
 
 from langchain_community.embeddings import FastEmbedEmbeddings
@@ -86,3 +86,7 @@ def home():
 @app.post("/ask")
 def post_question(askq: AskQuestion):
     return answer(askq.question)
+
+@app.get("/constitution.pdf")
+def constitution_pdf():
+    return FileResponse("constitution.pdf", media_type="application/pdf")
