@@ -1,5 +1,5 @@
 # main.py — South African Constitution RAG API
-# Hybrid retrieval (vector + keyword) -> rerank -> grounded, cited answer.
+# Hybrid retrieval (vector + keyword) -> grounded, cited answer.
 
 from dotenv import load_dotenv
 from anthropic import Anthropic
@@ -12,7 +12,6 @@ from langchain_community.vectorstores import Chroma
 from langchain_community.document_loaders import PyPDFLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_community.retrievers import BM25Retriever
-from langchain_community.document_compressors import FlashrankRerank
 from py_rust_stemmers import SnowballStemmer
 
 app = FastAPI()
@@ -36,8 +35,6 @@ chunks = splitter.split_documents(docs)
 bm25 = BM25Retriever.from_documents(chunks, preprocess_func=_preprocess)
 bm25.k = 15
 
-# 3. reranker: scores each candidate chunk against the question directly
-reranker = FlashrankRerank(top_n=5)
 
 
 class AskQuestion(BaseModel):
