@@ -2,7 +2,7 @@
 
 Ask a question about the South African Constitution. Get an answer built only from the text, with the page it came from. If the Constitution doesn't say, it tells you, instead of guessing.
 
-**Live demo:** _add link_ (first load can take a moment; free hosting sleeps when idle)
+**Live demo:** https://constitution-rag.onrender.com (first load can take a moment; free hosting sleeps when idle)
 
 ## What it does
 
