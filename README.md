@@ -1,66 +1,70 @@
 # Ask the Constitution
 
-A question-and-answer app for the South African Constitution. You ask a question in plain English and it answers using only what the Constitution actually says, and shows you the page it got the answer from. If something isn't in the Constitution, it tells you it doesn't know instead of making it up.
+Ask a question about the South African Constitution. Get an answer built only from the text, with the page it came from. If the Constitution doesn't say, it tells you, instead of guessing.
 
-Live demo: _add your link here once it's deployed_
+**Live demo:** _add link_ (first load can take a moment; free hosting sleeps when idle)
 
-## What you can do with it
+## What it does
 
-- Ask a question and get an answer based only on the Constitution.
-- See the page the answer came from, so you can check it yourself.
-- Ask something the Constitution doesn't cover and watch it say "I don't know" instead of guessing.
+- Answers questions using only the Constitution.
+- Shows the page each answer came from.
+- Says "I don't know" when the answer isn't in the text.
 
-## How it works, step by step
+## How it works
 
-When you ask a question, the app:
+I ask a question. The app:
 
-1. Turns your question into numbers that capture its meaning, then finds the parts of the Constitution whose meaning is closest. **FastEmbed** is the tool that turns text into those numbers, and **Chroma** is where the numbers are stored and searched.
-2. Also does a plain word search, so if your exact words are in the Constitution, those parts get found too. That word search is **BM25**. I added stemming to it (chopping words down to their root) so that "elected", "election" and "elect" all count as the same word.
-3. Combines the results of both searches, keeps the best parts, and hands them to **Claude** (the AI that writes the answer) with a strict instruction: answer using only these parts, and if the answer isn't in them, say you don't know.
-4. Sends the answer and its page numbers back to the web page. **FastAPI** is the tool that turns my Python code into something a web page can talk to.
+1. Finds the parts closest in meaning. **FastEmbed** turns text into numbers. **Chroma** stores and searches them.
+2. Also matches the actual words, using **BM25**. I added stemming so "elected" and "elect" count as one word.
+3. Hands the best parts to **Claude**, told to answer only from them.
+4. Sends the answer and page numbers back through **FastAPI**.
 
 ## Why I built it this way
 
-- **I switched the text-to-numbers tool to FastEmbed.** My first tool (sentence-transformers) pulled in a massive library called torch, about 2 GB, too big for a free server. FastEmbed does the same job at a fraction of the size. I checked the answers came out identical before I trusted the switch.
-- **I used both searches together (meaning and words).** On its own, the meaning search missed questions where the key word was unusual. The word search caught those. Each one covers the other's blind spot.
-- **I made it refuse to guess.** Claude is only allowed to answer from the parts it was handed. If the answer isn't there, it says so. I'd rather it admit it doesn't know than invent something.
-- **I used the Constitution as the sample document** because it's public, anyone can check the answers against it, and it doesn't expose anyone's private data.
+- **FastEmbed, not sentence-transformers.** The old tool pulled in torch, about 2 GB. Too big for a free server. FastEmbed gives the same results at a fraction of the size. I checked the answers stayed identical before trusting it.
+- **Two searches, not one.** Meaning-search alone missed questions with unusual words. Word-search caught them. Each covers the other's blind spot.
+- **It won't guess.** Claude only answers from the parts it's given. No evidence, no answer.
+- **The Constitution as the sample.** Public. Easy to check. No private data.
+- **A spend-capped key.** The public demo runs on a separate Anthropic workspace with a monthly limit, so it can't drain my credits.
 
-## How I tested it, and the honest score
+## How I tested it
 
-I wrote a small test (`eval.py`) with questions I already know the answers to. It checks whether the app's answer contains the right fact, and prints the actual answer whenever it gets one wrong, so I can see why.
+- A small test set in `eval.py`, questions I know the answers to.
+- It prints the wrong answers, so I can see why they failed.
+- Score: **4/5**. The miss ("how is the President elected?") is a search problem, "president" and "election" sit on too many pages, so the one that answers gets buried.
 
-Right now it scores **4 out of 5**. The one it misses ("how is the President elected?") is a search problem: the words "president" and "election" appear on so many pages that the single page which actually answers gets buried.
+## What I tried that failed
 
-**Something I tried that didn't work:** I added a tool called **FlashRank** that re-sorts the parts to put the most relevant first. I tested the app with it and without it, and it actually made the score *worse* (4 down to 2) on this dense legal text, so I removed it. I kept the numbers to back up the decision.
+- I added a re-ranker (**FlashRank**) to re-sort the parts.
+- I tested the app with it and without it.
+- It made the score worse (4 to 2) on dense legal text. So I removed it.
+- I kept the numbers to back the decision.
 
-## What I'd improve next
+## What I'd do next
 
-- Fix the one hard question with a smarter search, or a re-ranker built for legal text.
-- Make the test judge answers by meaning, not exact words. It once marked a correct answer wrong because it said "eleven" instead of "11".
-- Let people upload their own document instead of only the Constitution.
+- Fix the hard question with a smarter search, or a re-ranker built for legal text.
+- Make the test judge by meaning, not exact words. It once failed a correct answer for saying "eleven" instead of "11".
+- Let people upload their own document.
 
-## Run it yourself
+## Run it
 
-Needs Python 3.11+ and an Anthropic API key.
+Needs Python 3.11+ and an Anthropic key.
 
 ```
 python -m venv venv
 venv\Scripts\activate
 pip install -r requirements.txt
-
-copy .env.example .env      (then paste your ANTHROPIC_API_KEY into .env)
-
-python store.py             (reads the Constitution and builds the searchable store)
+copy .env.example .env      (then paste your key into .env)
+python store.py             (builds the search store from the Constitution)
 uvicorn main:app --port 9000
 ```
 
-Then open http://127.0.0.1:9000
+Open http://127.0.0.1:9000
 
-## The tools, in one line each
+## Tools
 
-- **FastAPI** — turns my Python code into a web app with a question endpoint.
-- **FastEmbed** — turns text into the numbers used for the meaning search.
-- **Chroma** — stores those numbers and finds the closest ones to a question.
-- **BM25** — searches by matching actual words.
-- **Claude** — the AI that writes the final answer from the parts it is given.
+- **FastAPI** — serves my Python code as a web app.
+- **FastEmbed** — turns text into the meaning-numbers.
+- **Chroma** — stores those numbers and finds the closest ones.
+- **BM25** — matches the actual words.
+- **Claude** — writes the final answer from the parts it's given.
